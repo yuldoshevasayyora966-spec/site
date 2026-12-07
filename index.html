@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Portfolio & Guestbook</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    body.dark {
+      color-scheme: dark;
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      margin: 0 0 0.35rem;
+      font-size: 2rem;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    h2 {
+      margin-top: 0;
+      font-size: 1.25rem;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      padding: 0.55rem 1rem;
+    }
+
+    .theme-btn {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+      white-space: nowrap;
+    }
+
+    .primary-btn {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .primary-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    form {
+      display: grid;
+      gap: 0.85rem;
+    }
+
+    label {
+      display: grid;
+      gap: 0.35rem;
+      font-weight: 500;
+      font-size: 0.95rem;
+    }
+
+    input,
+    textarea {
+      font: inherit;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    textarea {
+      min-height: 84px;
+      resize: vertical;
+    }
+
+    .status {
+      font-size: 0.9rem;
+      color: var(--muted);
+      min-height: 1.25rem;
+      margin: 0;
+    }
+
+    .status.error {
+      color: #ef4444;
+    }
+
+    ul.messages {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .message-item {
+      padding: 0.9rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .message-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.25rem;
+      font-size: 0.9rem;
+    }
+
+    .message-author {
+      font-weight: 700;
+    }
+
+    .message-date {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .message-text {
+      margin: 0;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>My Portfolio</h1>
+        <p class="subtitle">Served with its API from the same Express server on port 3000.</p>
+      </div>
+      <button type="button" class="theme-btn" id="theme-toggle">Toggle Dark Mode</button>
+    </header>
+
+    <section class="card">
+      <h2>About Me</h2>
+      <p>
+        Hi! This portfolio page and its guestbook backend are both served from one Express server.
+        Requests to <code>/api/messages</code> stay on the same origin with no CORS preflight needed.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>Guestbook</h2>
+      <form id="guestbook-form">
+        <label>
+          Name
+          <input id="name-input" name="name" type="text" maxlength="60" placeholder="Your name" required />
+        </label>
+        <label>
+          Message
+          <textarea id="message-input" name="message" maxlength="500" placeholder="Write a message..." required></textarea>
+        </label>
+        <div>
+          <button type="submit" class="primary-btn">Post Message</button>
+        </div>
+        <p id="form-status" class="status" role="status"></p>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Messages</h2>
+      <p id="list-status" class="status">Loading messages...</p>
+      <ul id="messages-list" class="messages"></ul>
+    </section>
+  </div>
+
+  <script type="module">
+    import { getMessages, postMessage } from './api.js';
+
+    const themeBtn = document.getElementById('theme-toggle');
+    const form = document.getElementById('guestbook-form');
+    const nameInput = document.getElementById('name-input');
+    const messageInput = document.getElementById('message-input');
+    const formStatus = document.getElementById('form-status');
+    const listStatus = document.getElementById('list-status');
+    const messagesList = document.getElementById('messages-list');
+
+    themeBtn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+    });
+
+    function renderMessages(messages) {
+      messagesList.innerHTML = '';
+      if (messages.length === 0) {
+        listStatus.textContent = 'No messages yet. Be the first to sign!';
+        return;
+      }
+      listStatus.textContent = '';
+
+      for (const item of messages) {
+        const li = document.createElement('li');
+        li.className = 'message-item';
+
+        const header = document.createElement('div');
+        header.className = 'message-header';
+
+        const author = document.createElement('span');
+        author.className = 'message-author';
+        author.textContent = item.name;
+
+        const date = document.createElement('span');
+        date.className = 'message-date';
+        date.textContent = item.created_at;
+
+        const text = document.createElement('p');
+        text.className = 'message-text';
+        text.textContent = item.message;
+
+        header.append(author, date);
+        li.append(header, text);
+        messagesList.append(li);
+      }
+    }
+
+    async function loadMessages() {
+      listStatus.classList.remove('error');
+      listStatus.textContent = 'Loading messages...';
+      try {
+        const messages = await getMessages();
+        renderMessages(messages);
+      } catch (err) {
+        listStatus.classList.add('error');
+        listStatus.textContent = `Could not load messages: ${err.message}`;
+      }
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      formStatus.classList.remove('error');
+      formStatus.textContent = 'Posting...';
+
+      try {
+        await postMessage(nameInput.value, messageInput.value);
+        form.reset();
+        formStatus.textContent = 'Message posted!';
+        await loadMessages();
+      } catch (err) {
+        formStatus.classList.add('error');
+        formStatus.textContent = err.message;
+      }
+    });
+
+    loadMessages();
+  </script>
+</body>
+</html>
